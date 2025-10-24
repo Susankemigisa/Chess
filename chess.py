@@ -5,6 +5,7 @@
 # These are constants (fixed values) that represent the chessboard layout.
 COLUMNS, ROWS = 'abcdefgh', '12345678'  # Chessboard columns and rows
 VALID_PIECES = ['pawn', 'rook']         # Only two piece types are supported for simplicity
+PIECE_LIMITS = {'pawn': 8, 'rook': 2}   # Standard chess limits per color
 
 
 # Function: Check if a position is valid (like 'a1' or 'h8')
@@ -32,11 +33,15 @@ def pos_to_notation(pos):
 
 
 # Helper Function: Ask the user for a piece and position
-def get_piece_input(prompt, allow_done=False):
+def get_piece_input(prompt, current_pieces=None, allow_done=False):
     """
     This function gets user input like 'pawn a2'.
     If allow_done=True, user can also type 'done' to stop adding pieces.
+    current_pieces is a dict to enforce piece limits
     """
+    if current_pieces is None:
+        current_pieces = {}
+
     while True:  # Keep asking until we get a valid input
         inp = input(prompt).lower().strip()  # Read user input, make lowercase, remove spaces
 
@@ -51,6 +56,12 @@ def get_piece_input(prompt, allow_done=False):
             # Check if the piece and position are valid
             if piece not in VALID_PIECES or not is_valid_position(pos):
                 raise ValueError  # Force jump to the error section if invalid
+
+            # Enforce piece limits
+            piece_count = list(current_pieces.values()).count(piece)
+            if piece_count >= PIECE_LIMITS[piece]:
+                print(f"Maximum number of {piece}s ({PIECE_LIMITS[piece]}) reached.")
+                continue
 
             # If all good, return piece name and numeric position
             return piece, parse_position(pos)
@@ -72,10 +83,10 @@ def input_white_piece():
 def input_black_pieces(white_pos):
     """Collect black pieces from user input until 'done' is typed."""
     black_pieces = {}  # Use a dictionary to store black pieces with their positions
-    print("Enter black pieces (e.g., 'rook d5'). Type 'done' when finished.")
+    print(f"Enter black pieces (e.g., 'rook d5'). Type 'done' when finished. Max {sum(PIECE_LIMITS.values())} pieces.")
 
     while True:  # Keep looping until the user types 'done'
-        piece, pos = get_piece_input("Black piece: ", allow_done=True)
+        piece, pos = get_piece_input("Black piece: ", current_pieces=black_pieces, allow_done=True)
 
         # If user typed 'done', check if they’ve added any pieces yet
         if piece == 'done':
@@ -107,15 +118,14 @@ def can_white_capture(white_piece, white_pos, black_pieces):
 
     #  PAWN MOVEMENT
     if white_piece == 'pawn':
-        # A pawn captures one square diagonally (in any direction for simplicity)
+        # A pawn captures one square diagonally forward only (standard chess rule)
         for dc in [-1, 1]:  # Change column left (-1) or right (+1)
-            for dr in [-1, 1]:  # Change row up (+1) or down (-1)
-                target = (col + dc, row + dr)  # Calculate new target position
-                # Check if the new position is still on the board (within 0–7)
-                if 0 <= target[0] < 8 and 0 <= target[1] < 8:
-                    # If there’s a black piece there, add it to the capturable list
-                    if target in black_pieces:
-                        capturable.append((black_pieces[target], target))
+            target = (col + dc, row + 1)  # Row +1 because white pawns move up
+            # Check if the new position is still on the board (within 0–7)
+            if 0 <= target[0] < 8 and 0 <= target[1] < 8:
+                # If there’s a black piece there, add it to the capturable list
+                if target in black_pieces:
+                    capturable.append((black_pieces[target], target))
 
     #  ROOK MOVEMENT
     elif white_piece == 'rook':
@@ -170,3 +180,16 @@ def main():
 #  This ensures the main() function runs when the file is executed
 if __name__ == "__main__":
     main()
+
+
+    # ASSUMPTIONS / DEVELOPER NOTES
+# 1. White piece options: pawn, rook.
+# 2. Black pieces are limited to pawn or rook for simplicity.
+# 3. Maximum of 8 pawns and 2 rooks per color (standard chess rules).
+# 4. Pawn captures diagonally forward only (standard chess rule).
+# 5. Rook moves horizontally or vertically, stops at first obstacle (cannot jump).
+# 6. Each square can only hold one piece at a time.
+# 7. Input format is "piece position" (e.g., 'pawn a2').
+# 8. Invalid inputs, duplicate positions, and placing a black piece on the white piece are handled.
+# 9. User must enter at least one black piece before typing 'done'.
+# 10. Simplifications made to focus on capture detection only; full chess movement rules not implemented.
