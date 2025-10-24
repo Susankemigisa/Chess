@@ -118,14 +118,15 @@ def can_white_capture(white_piece, white_pos, black_pieces):
 
     #  PAWN MOVEMENT
     if white_piece == 'pawn':
-        # A pawn captures one square diagonally forward only (standard chess rule)
-        for dc in [-1, 1]:  # Change column left (-1) or right (+1)
-            target = (col + dc, row + 1)  # Row +1 because white pawns move up
-            # Check if the new position is still on the board (within 0–7)
-            if 0 <= target[0] < 8 and 0 <= target[1] < 8:
-                # If there’s a black piece there, add it to the capturable list
-                if target in black_pieces:
-                    capturable.append((black_pieces[target], target))
+        # Non-standard: capture diagonally in all directions
+        for dr in [-1, 1]:  # backward and forward
+            for dc in [-1, 1]: # left and right
+                target = (col + dc, row + dr)  # Row +1 because white pawns move up
+                # Check if the new position is still on the board (within 0–7)
+                if 0 <= target[0] < 8 and 0 <= target[1] < 8:
+                    # If there’s a black piece there, add it to the capturable list
+                    if target in black_pieces:
+                        capturable.append((black_pieces[target], target))
 
     #  ROOK MOVEMENT
     elif white_piece == 'rook':
